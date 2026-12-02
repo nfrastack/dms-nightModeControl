@@ -2,7 +2,7 @@
 
 ## About
 
-Night Mode Control is a DankMaterialShell (DMS) plugin that surfaces the gamma / night-mode stack on a configurable bar pill and Control Center tile. The pill shows the live gamma temperature in Kelvin, scrolls to step the target, right-clicks to toggle night mode, and clicks for a popout with target / day sliders, automation toggle, time-vs-location mode picker, schedule readout, and quick presets. This is intended as a drop in replacement for the stock `nightMode` CC widget.
+Night Mode Control is a Dux Shell (DMS) plugin that surfaces the gamma / night-mode stack on a configurable bar pill and Control Center tile. The pill shows the live gamma temperature in Kelvin, scrolls to step the target, right-clicks to toggle night mode, and clicks for a popout with target / day sliders, automation toggle, time-vs-location mode picker, schedule readout, and quick presets. This is intended as a drop in replacement for the stock `nightMode` CC widget.
 
 ## Features
 
@@ -38,7 +38,7 @@ Night Mode Control is a DankMaterialShell (DMS) plugin that surfaces the gamma /
 
 ## Requirements
 
-- DankMaterialShell 1.6 or later
+- Dux Shell 1.6 or later
 - A Wayland compositor with `wlr-gamma-control-unstable-v1` (Hyprland, niri, Sway, river)
 - DMS daemon reporting `gamma` in its capabilities (`DisplayService.gammaControlAvailable === true`)
 
