@@ -9,7 +9,7 @@ PluginSettings {
     id: root
     pluginId: "nightModeControl"
 
-    // PluginSettings doesn't inherit pluginData — mirror it manually.
+    // PluginSettings does not inherit pluginData - mirror it manually.
     property var pluginData: ({})
     function _reloadPluginData() {
         try {
@@ -91,7 +91,7 @@ PluginSettings {
         spacing: Theme.spacingXS
         StyledText { text: "Maximum target (Kelvin)"; font.pixelSize: Appearance.fontSize.normal; color: Theme.surfaceText }
         StyledText {
-            text: "DMS clamps target temperature to 6000K via IPC, so values above that won't take effect."
+            text: "6500K is neutral daylight. The plugin sets temperatures directly."
             font.pixelSize: Appearance.fontSize.small
             color: Theme.surfaceVariantText
             wrapMode: Text.WordWrap
@@ -100,19 +100,19 @@ PluginSettings {
         DSlider {
             width: parent.width
             minimum: 3000
-            maximum: 6000
-            value: pluginData.maxK ?? 6000
+            maximum: 6500
+            value: pluginData.maxK ?? 6500
             unit: "K"
             startIcon: "thermostat"
             onSliderDragFinished: v => root.saveValue("maxK", Math.round(v / 500) * 500)
         }
     }
 
-    // Pill format (segmented selector — exactly one active)
     Column {
         id: pillFormatCol
         width: parent.width
         spacing: Theme.spacingXS
+        // Pill format (segmented selector - exactly one active)
         readonly property string current: pluginData.pillFormat ?? "tempOnly"
         readonly property var formats: [
             { id: "tempOnly",  label: "Temp only" },
@@ -140,10 +140,21 @@ PluginSettings {
     }
 
     // Quick presets
-    readonly property var defaultPresets: [3000, 3500, 4000, 4500, 5000, 5500, 6000]
+    readonly property var defaultPresets: [3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500]
     function _presets() {
         const v = pluginData.presetTempsK;
         return Array.isArray(v) && v.length > 0 ? v : defaultPresets;
+    }
+    function _presetVisible(k) {
+        const hidden = pluginData.hiddenPresetsK;
+        return !(Array.isArray(hidden) && hidden.map(n => parseInt(n)).indexOf(k) >= 0);
+    }
+    function _setPresetVisible(k, visible) {
+        let hidden = Array.isArray(pluginData.hiddenPresetsK) ? pluginData.hiddenPresetsK.map(n => parseInt(n)).filter(n => Number.isFinite(n)) : [];
+        const i = hidden.indexOf(k);
+        if (visible && i >= 0) hidden.splice(i, 1);
+        if (!visible && i < 0) { hidden.push(k); hidden.sort((a, b) => a - b); }
+        root.saveValue("hiddenPresetsK", hidden);
     }
     function _savePresets(arr) {
         const dedup = Array.from(new Set(arr.filter(n => Number.isFinite(n) && n > 0)));
@@ -157,6 +168,7 @@ PluginSettings {
         if (cur.indexOf(n) >= 0) return false;
         cur.push(n);
         _savePresets(cur);
+        _setPresetVisible(n, true);
         return true;
     }
     function _removePreset(k) {
@@ -165,6 +177,7 @@ PluginSettings {
         if (i < 0) return;
         cur.splice(i, 1);
         _savePresets(cur);
+        _setPresetVisible(k, true);
     }
 
     Column {
@@ -178,7 +191,7 @@ PluginSettings {
             color: Theme.surfaceText
         }
         StyledText {
-            text: "Chips shown in the popout / CC detail panel. Click a chip in the panel to set that as the target night temperature. DMS rounds to the nearest 500K and clamps `setTargetTemp` at 6000K - values above that will be accepted into the list but the upper ones won't actually apply."
+            text: "Chips shown in the popout / CC detail panel. Click a chip in the panel to set that as the target night temperature. DMS rounds to the nearest 500K."
             font.pixelSize: Appearance.fontSize.small
             color: Theme.surfaceVariantText
             wrapMode: Text.WordWrap
@@ -252,7 +265,30 @@ PluginSettings {
                 iconName: "restart_alt"
                 buttonHeight: 32
                 horizontalPadding: Theme.spacingM
-                onClicked: root._savePresets(root.defaultPresets)
+                onClicked: { root.saveValue("hiddenPresetsK", []); root._savePresets(root.defaultPresets); }
+            }
+        }
+
+        Column {
+            id: visibleCol
+            width: parent.width
+            spacing: Theme.spacingXS
+            StyledText {
+                text: "Visible presets"
+                font.pixelSize: Appearance.fontSize.normal
+                font.weight: Font.Medium
+                color: Theme.surfaceText
+            }
+            Repeater {
+                model: root._presets()
+                delegate: DToggle {
+                    required property var modelData
+                    readonly property int kelvin: parseInt(modelData)
+                    width: visibleCol.width
+                    text: kelvin + "K"
+                    checked: root._presetVisible(kelvin)
+                    onToggled: isChecked => root._setPresetVisible(kelvin, isChecked)
+                }
             }
         }
     }

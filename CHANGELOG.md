@@ -1,3 +1,14 @@
+## 1.1.2 2026-12-14 <code at nfrastack dot com>
+
+   ### Added
+      - Add 6500k neutral present box, raise max to 6500k
+      - Pre preset toggles in settings
+
+   ### Changed
+      - Tapping preset now moves slider
+      - Slider follows changes from external sources
+
+
 ## 1.1.1 2026-12-01 <code at nfrastack dot com>
 
    ### Changed

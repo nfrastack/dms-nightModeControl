@@ -12,13 +12,18 @@ PluginComponent {
     // Configuration (pluginData)
     readonly property int stepK: pluginData.stepK ?? 500
     readonly property int minK: pluginData.minK ?? 2500
-    readonly property int maxK: pluginData.maxK ?? 6000
+    readonly property int maxK: pluginData.maxK ?? 6500
     readonly property string pillFormat: pluginData.pillFormat ?? "tempOnly"   // "tempOnly" | "labelTemp" | "iconOnly"
     readonly property bool hideWhenInactive: pluginData.hideWhenInactive === true
     readonly property var presetTempsK: {
         const v = pluginData.presetTempsK;
-        return Array.isArray(v) && v.length > 0 ? v : [3000, 3500, 4000, 4500, 5000, 5500, 6000];
+        return Array.isArray(v) && v.length > 0 ? v : [3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500];
     }
+    readonly property var hiddenPresetsK: {
+        const v = pluginData.hiddenPresetsK;
+        return Array.isArray(v) ? v.map(k => parseInt(k)).filter(k => Number.isFinite(k)) : [];
+    }
+    readonly property var shownPresetsK: presetTempsK.map(k => parseInt(k)).filter(k => hiddenPresetsK.indexOf(k) < 0)
     readonly property bool debugLog: pluginData.debugLog === true
 
     // Live state (mirrored from DisplayService / SessionData)
@@ -221,6 +226,7 @@ PluginComponent {
                     color: Theme.surfaceText
                 }
                 DSlider {
+                    id: nightSlider
                     width: parent.width
                     minimum: root.minK
                     maximum: root.maxK
@@ -228,6 +234,13 @@ PluginComponent {
                     unit: "K"
                     startIcon: "nights_stay"
                     onSliderValueChanged: v => root.setTargetTemp(v)
+                    Connections {
+                        target: root
+                        function onTargetNightKChanged() {
+                            if (nightSlider.value !== root.targetNightK)
+                                nightSlider.value = root.targetNightK;
+                        }
+                    }
                 }
             }
 
@@ -243,6 +256,7 @@ PluginComponent {
                     color: Theme.surfaceText
                 }
                 DSlider {
+                    id: daySlider
                     width: parent.width
                     minimum: root.targetNightK
                     maximum: 6500
@@ -250,10 +264,17 @@ PluginComponent {
                     unit: "K"
                     startIcon: "wb_sunny"
                     onSliderValueChanged: v => root.setDayTemp(v)
+                    Connections {
+                        target: root
+                        function onTargetDayKChanged() {
+                            if (daySlider.value !== root.targetDayK)
+                                daySlider.value = root.targetDayK;
+                        }
+                    }
                 }
             }
 
-            // Quick presets (rounded to 500K, persisted via setTargetTemp)
+            // Quick presets
             Column {
                 width: parent.width
                 spacing: Theme.spacingXS
@@ -264,11 +285,20 @@ PluginComponent {
                     color: Theme.surfaceText
                 }
                 DFilterChips {
+                    id: presetChips
                     width: parent.width
-                    model: root.presetTempsK.map(k => parseInt(k) + "K")
-                    currentIndex: root.presetTempsK.map(k => parseInt(k)).indexOf(root.targetNightK)
+                    model: root.shownPresetsK.map(k => k + "K")
+                    currentIndex: root.shownPresetsK.indexOf(root.targetNightK)
                     showCheck: false
-                    onSelectionChanged: index => root.setTargetTemp(root.presetTempsK[index])
+                    onSelectionChanged: index => root.setTargetTemp(root.shownPresetsK[index])
+                    Connections {
+                        target: root
+                        function onTargetNightKChanged() {
+                            const i = root.shownPresetsK.indexOf(root.targetNightK);
+                            if (presetChips.currentIndex !== i)
+                                presetChips.currentIndex = i;
+                        }
+                    }
                 }
             }
 
@@ -319,7 +349,7 @@ PluginComponent {
     }
 
     // Popout (left-click pill)
-    // Need Plenty of vertical room here - Column expands naturally inside PopoutComponent.
+    // Need plenty of vertical room here - Column expands naturally inside PopoutComponent.
     popoutWidth: 380
     popoutHeight: 620
     popoutContent: Component {
@@ -349,7 +379,7 @@ PluginComponent {
 
     onCcWidgetToggled: root.toggleNightMode()
 
-    // CC clamps detail height to whatever the tile can give us - wrap the body in a DFlickable so it scrolls instead of clipping the bottom (presets/ automation/footer) when content is taller than the available space.
+    // CC detail scrolls instead of clipping when content is taller than the available space.
     ccDetailContent: Component {
         Rectangle {
             radius: Theme.cornerRadius
